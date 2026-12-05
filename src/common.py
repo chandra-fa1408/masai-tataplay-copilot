@@ -1,6 +1,8 @@
 # Part B shared code: build the modelling table, split it, make the preprocessor
 # Every Part B script imports this file so they all use the same data and split
 
+import os
+import sys
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
@@ -8,15 +10,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 
-AS_OF = pd.Timestamp("2026-03-31")
+# the shared feature code lives in features.py in the project root
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from features import AS_OF, NUMERIC, CATEGORICAL, add_recharge_features
 
-NUMERIC = [
-    "tenure_months", "age", "add_on_count", "monthly_recharge_inr",
-    "hours_watched_per_week", "hd_hours_per_week", "sports_hours_per_week",
-    "channels_watched", "support_calls_90d",
-    "n_success_6m", "n_failed_6m", "recency_days",
-]
-CATEGORICAL = ["city", "plan_id", "payment_mode", "auto_renew"]
 LEAKY_NUMERIC = ["next_cycle_recharge_inr"]
 LEAKY_CATEGORICAL = ["closure_request_logged"]
 
@@ -24,23 +21,7 @@ LEAKY_CATEGORICAL = ["closure_request_logged"]
 def build_table():
     subs = pd.read_csv("data/clean/subscribers.csv")
     rech = pd.read_csv("data/clean/recharges.csv")
-    rech["recharge_date"] = pd.to_datetime(rech["recharge_date"])
-
-    # only recharges up to 2026-03-31
-    rech = rech[rech["recharge_date"] <= AS_OF]
-
-    success = rech[rech["status"] == "success"]
-    failed = rech[rech["status"] == "failed"]
-
-    n_success = success.groupby("subscriber_id").size()
-    n_failed = failed.groupby("subscriber_id").size()
-    last_success = success.groupby("subscriber_id")["recharge_date"].max()
-    recency = (AS_OF - last_success).dt.days
-
-    subs["n_success_6m"] = subs["subscriber_id"].map(n_success).fillna(0)
-    subs["n_failed_6m"] = subs["subscriber_id"].map(n_failed).fillna(0)
-    subs["recency_days"] = subs["subscriber_id"].map(recency)  # stays missing if none
-    return subs
+    return add_recharge_features(subs, rech)
 
 
 def split_table(table):
