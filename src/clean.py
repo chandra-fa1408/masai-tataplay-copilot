@@ -1,6 +1,7 @@
 # Part A tasks 3 and 4: clean subscribers and recharges
 # No missing values are filled in here (imputation happens later in Part B)
 
+import os
 import pandas as pd
 
 subs = pd.read_csv("data/raw/subscribers.csv")
@@ -83,6 +84,7 @@ success_total = rech.loc[rech["status"] == "success", "amount_inr"].sum()
 print("Total successful recharge amount:", success_total)
 
 # ---------------- save ----------------
+os.makedirs("data/clean", exist_ok=True)
 subs.to_csv("data/clean/subscribers.csv", index=False)
 rech.to_csv("data/clean/recharges.csv", index=False)
 plans.to_csv("data/clean/plans.csv", index=False)
